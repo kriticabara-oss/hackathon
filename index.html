@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accessibility Navigator — Community-verified step-free access</title>
+  <meta
+    name="description"
+    content="Step-free entrances, ramps, lifts and accessible toilets, reported by people who visited. A feature is verified when at least two visitors agree."
+  />
+
+  <!-- Fonts: Inter for crisp UI text, JetBrains Mono for tabular slashed-zero KPI counters -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet map CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Accessibility Navigator home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10.5" cy="4.5" r="1.75" fill="currentColor" stroke="none"></circle>
+            <path d="M10.5 8v5.5h4.8l2.2 4.5"></path>
+            <path d="M10.5 10.5h4"></path>
+            <path d="M8.6 11.4a4.5 4.5 0 1 0 5.5 5.4"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Accessibility Navigator</span>
+          <span class="brand-subtitle">Community-verified step-free access</span>
+        </span>
+      </a>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <button type="button" class="btn btn-primary" id="header-add-btn">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 3v10M3 8h10"></path>
+          </svg>
+          <span>Add a place</span>
+        </button>
+
+        <div class="user-menu-wrap" id="user-menu-wrap">
+          <button type="button" class="btn btn-secondary" id="auth-btn" aria-haspopup="dialog">
+            Sign in
+          </button>
+          <div class="user-dropdown" id="user-dropdown" role="menu" hidden>
+            <div class="user-dropdown-header">
+              <div class="user-dropdown-name" id="dropdown-user-name"></div>
+              <div class="user-dropdown-email" id="dropdown-user-email"></div>
+            </div>
+            <button type="button" class="user-dropdown-item" id="switch-account-btn" role="menuitem">
+              Switch visitor profile
+            </button>
+            <button type="button" class="user-dropdown-item is-danger" id="sign-out-btn" role="menuitem">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="container main-content">
+    <!-- Hero Copy -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <h1 id="hero-heading" class="hero-title">Know before you go.</h1>
+      <p class="hero-subtitle">
+        Step-free entrances, ramps, lifts and accessible toilets, reported by people who visited.
+        A feature is verified when at least two visitors agree.
+      </p>
+    </section>
+
+    <!-- KPI Summary Row -->
+    <section class="stats-bar" aria-label="Community access summary">
+      <div class="stat-cell">
+        <span class="stat-label">Places listed</span>
+        <span class="stat-value" id="stat-total" aria-live="polite">0</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Step-free entrance</span>
+        <span class="stat-value" id="stat-step-free" aria-live="polite">0</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Verified step-free data</span>
+        <span class="stat-value" id="stat-verified" aria-live="polite">0</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Awaiting a first report</span>
+        <span class="stat-value" id="stat-awaiting" aria-live="polite">0</span>
+      </div>
+    </section>
+
+    <!-- Search & Filter Panel -->
+    <section class="filter-panel" aria-label="Search and filter places">
+      <div class="filter-top-row">
+        <label class="search-field" for="search-input">
+          <svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="6"></circle>
+            <path d="M13.5 13.5L17.5 17.5"></path>
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search by name or address"
+            autocomplete="off"
+            aria-label="Search by name or address"
+          />
+        </label>
+
+        <div class="select-wrap">
+          <select id="category-select" class="category-select" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <svg class="select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6l4 4 4-4"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="filter-bottom-row">
+        <div class="must-have-group" role="group" aria-labelledby="must-have-label">
+          <span id="must-have-label" class="must-have-label">Must have:</span>
+          <div class="feature-pills" id="feature-pills">
+            <!-- Rendered from js/config.js -->
+          </div>
+        </div>
+
+        <label class="verified-toggle" for="verified-only-checkbox">
+          <input type="checkbox" id="verified-only-checkbox" />
+          <span class="checkbox-box" aria-hidden="true">
+            <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 6.2L4.8 9L10 3"></path>
+            </svg>
+          </span>
+          <span class="verified-label">Verified only</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Results + Map Split Layout -->
+    <section class="workspace-grid" aria-label="Places list and interactive map">
+      <!-- Left Sidebar List -->
+      <div class="places-column">
+        <div class="results-meta-row">
+          <p class="results-count" id="results-count" aria-live="polite">Showing 0 of 0 places</p>
+          <button type="button" class="link-btn" id="clear-filters-btn" hidden>Clear filters</button>
+        </div>
+
+        <div id="places-list-container" class="places-list-container">
+          <!-- Empty state or place cards rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Right Map Panel -->
+      <div class="map-column">
+        <div class="map-banner" id="map-pick-banner" hidden role="status" aria-live="polite">
+          <span>Click anywhere on the map to place a pin for your new building.</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="cancel-map-pick-btn">Cancel</button>
+        </div>
+        <div id="map" class="map-canvas" role="region" aria-label="Interactive OpenStreetMap of London accessibility listings"></div>
+        <div class="map-offline-notice" id="map-offline-notice" hidden>
+          Map tiles couldn't load (you may be offline). Places and coordinates are still saved and searchable.
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimal Footer with local data utilities -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span>Data saved locally in your browser</span>
+        <span aria-hidden="true">·</span>
+        <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="footer-link-btn" id="load-sample-btn">Load sample London places</button>
+        <button type="button" class="footer-link-btn" id="export-data-btn" hidden>Export JSON</button>
+        <button type="button" class="footer-link-btn is-danger" id="reset-data-btn" hidden>Clear all places</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Add a Place Modal -->
+  <div class="modal-backdrop" id="add-place-modal" role="dialog" aria-modal="true" aria-labelledby="add-place-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="add-place-title" class="modal-title">Add a place</h2>
+          <p class="modal-subtitle">Find a real building on OpenStreetMap or pick a spot on the map.</p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="add-place-modal" aria-label="Close modal">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Source tabs -->
+        <div class="segmented-tabs" role="tablist" aria-label="How to find a place">
+          <button type="button" class="tab-btn is-active" id="tab-osm" role="tab" aria-selected="true" aria-controls="panel-osm">
+            Search OpenStreetMap
+          </button>
+          <button type="button" class="tab-btn" id="tab-manual" role="tab" aria-selected="false" aria-controls="panel-manual">
+            Enter manually / Pick on map
+          </button>
+        </div>
+
+        <!-- Tab 1: OSM Search -->
+        <div id="panel-osm" role="tabpanel" aria-labelledby="tab-osm">
+          <div class="osm-search-row">
+            <input
+              type="search"
+              id="osm-search-input"
+              class="form-input"
+              placeholder="e.g. British Museum, King's Cross, Hampstead Library..."
+              autocomplete="off"
+              aria-label="Search OpenStreetMap for a building or address"
+            />
+            <button type="button" class="btn btn-secondary" id="osm-search-btn">Search</button>
+          </div>
+          <p class="form-hint" id="osm-status">Type at least 3 characters to search real buildings on OpenStreetMap.</p>
+          <ul class="osm-results-list" id="osm-results-list" aria-label="OpenStreetMap search results"></ul>
+        </div>
+
+        <!-- Tab 2: Manual / Pick on Map -->
+        <div id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+          <div class="manual-pick-bar">
+            <p class="form-hint">Enter coordinates manually or pick the exact entrance directly on the map.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="pick-on-map-btn">
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 17s5.5-4.7 5.5-9A5.5 5.5 0 1 0 4.5 8c0 4.3 5.5 9 5.5 9z"></path>
+                <circle cx="10" cy="8" r="2"></circle>
+              </svg>
+              <span>Pick on map</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Place Form -->
+        <form id="add-place-form" class="place-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field form-span-2">
+              <label for="place-name-input" class="form-label">Place name <span class="required">*</span></label>
+              <input type="text" id="place-name-input" class="form-input" placeholder="e.g. Camden Town Library" required />
+            </div>
+
+            <div class="form-field form-span-2">
+              <label for="place-address-input" class="form-label">Address <span class="required">*</span></label>
+              <input type="text" id="place-address-input" class="form-input" placeholder="e.g. 218 Eversholt St, London NW1 1BD" required />
+            </div>
+
+            <div class="form-field">
+              <label for="place-category-input" class="form-label">Category</label>
+              <select id="place-category-input" class="form-input"></select>
+            </div>
+
+            <div class="form-field form-coords-row">
+              <div>
+                <label for="place-lat-input" class="form-label">Latitude</label>
+                <input type="number" step="any" id="place-lat-input" class="form-input" placeholder="51.5310" />
+              </div>
+              <div>
+                <label for="place-lng-input" class="form-label">Longitude</label>
+                <input type="number" step="any" id="place-lng-input" class="form-input" placeholder="-0.1400" />
+              </div>
+            </div>
+          </div>
+
+          <input type="hidden" id="place-osm-id-input" />
+          <input type="hidden" id="place-osm-type-input" />
+
+          <!-- Optional initial report -->
+          <div class="initial-report-box">
+            <label class="checkbox-inline" for="include-initial-report">
+              <input type="checkbox" id="include-initial-report" />
+              <span>Include my first accessibility report now</span>
+            </label>
+            <p class="form-hint">
+              Leave unchecked to list the place as <strong>Awaiting a first report</strong>.
+            </p>
+
+            <div id="initial-report-fields" hidden>
+              <div class="report-matrix" id="initial-report-matrix"></div>
+              <div class="form-field">
+                <label for="initial-report-note" class="form-label">Access notes (optional)</label>
+                <textarea
+                  id="initial-report-note"
+                  class="form-input form-textarea"
+                  rows="2"
+                  placeholder="e.g. Automatic sliding doors at north entrance; wide lift to all floors."
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <p class="form-error" id="add-place-error" role="alert" hidden></p>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close-modal="add-place-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save place</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign In Modal -->
+  <div class="modal-backdrop" id="sign-in-modal" role="dialog" aria-modal="true" aria-labelledby="sign-in-title" hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="sign-in-title" class="modal-title">Sign in</h2>
+          <p class="modal-subtitle">Use a visitor name to submit and verify access reports.</p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="sign-in-modal" aria-label="Close modal">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="sign-in-form" class="place-form" novalidate>
+          <div class="form-field">
+            <label for="user-name-input" class="form-label">Display name <span class="required">*</span></label>
+            <input type="text" id="user-name-input" class="form-input" placeholder="e.g. Maya Patel" required />
+          </div>
+          <div class="form-field">
+            <label for="user-email-input" class="form-label">Email <span class="required">*</span></label>
+            <input type="email" id="user-email-input" class="form-input" placeholder="e.g. maya@example.com" required />
+          </div>
+          <p class="form-hint">
+            Stored locally only — no password or account server needed. Switch visitor profiles to test the <strong>2-visitor verification</strong> rule.
+          </p>
+
+          <div class="quick-profiles" id="quick-profiles" aria-label="Quick demo visitor profiles">
+            <span class="quick-profiles-label">Quick demo visitors:</span>
+            <div class="quick-profiles-list">
+              <button type="button" class="quick-profile-chip" data-name="Maya Patel" data-email="maya@example.com">Maya Patel</button>
+              <button type="button" class="quick-profile-chip" data-name="Samira Khan" data-email="samira@example.com">Samira Khan</button>
+              <button type="button" class="quick-profile-chip" data-name="Daniel Brooks" data-email="daniel@example.com">Daniel Brooks</button>
+            </div>
+          </div>
+
+          <p class="form-error" id="sign-in-error" role="alert" hidden></p>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close-modal="sign-in-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Place Details & Community Report Drawer -->
+  <div class="drawer-backdrop" id="place-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-place-name" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <div class="drawer-badges" id="drawer-badges"></div>
+          <h2 id="drawer-place-name" class="drawer-title"></h2>
+          <p id="drawer-place-address" class="drawer-address"></p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="place-drawer" aria-label="Close place details">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body" id="drawer-body">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- App Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/osm.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
